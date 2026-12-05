@@ -1,0 +1,70 @@
+name: makaronimu
+
+services:
+  web:
+    build: .
+    container_name: makaronimu-web
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_HOST: db
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASS: ${DB_PASS}
+      ADMIN_USER: ${ADMIN_USER}
+      ADMIN_PASS: ${ADMIN_PASS}
+      BANK_NAMA: ${BANK_NAMA:-BCA}
+      BANK_NOREK: ${BANK_NOREK}
+      BANK_ATAS: ${BANK_ATAS}
+      APP_DEBUG: "false"
+      TZ: Asia/Jakarta
+    # Hanya bisa diakses dari VPS itu sendiri (lewat Nginx), tidak terbuka ke internet.
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8081}:80"
+    volumes:
+      - uploads:/var/www/html/uploads              # bukti transfer pelanggan
+      - unit_img:/var/www/html/assets/img/unit     # foto contoh unit dari admin
+    networks:
+      - internal
+    # Kalau reverse proxy kasir berjalan di container Docker (bukan di VPS langsung):
+    # hapus bagian "ports" di atas, lalu sambungkan ke jaringan proxy itu:
+    #   networks: [internal, proxy]
+    # dan di paling bawah file ini tambahkan:
+    #   proxy: { external: true, name: <nama-jaringan-proxy-kasir> }
+
+  db:
+    image: mariadb:11.4
+    container_name: makaronimu-db
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: ${DB_NAME}
+      MARIADB_USER: ${DB_USER}
+      MARIADB_PASSWORD: ${DB_PASS}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASS}
+      TZ: Asia/Jakarta
+    command: >
+      --character-set-server=utf8mb4
+      --collation-server=utf8mb4_general_ci
+      --default-time-zone=+07:00
+    volumes:
+      - db_data:/var/lib/mysql
+      # dijalankan otomatis SEKALI saja, saat volume db_data masih kosong
+      - ./docker/db-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - internal    # tidak ada "ports": MySQL tidak bisa diakses dari luar
+
+volumes:
+  db_data:
+  uploads:
+  unit_img:
+
+networks:
+  internal:

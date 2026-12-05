@@ -1,0 +1,16 @@
+.git
+.gitignore
+.env
+.env.*
+docker-compose.yml
+Dockerfile
+README.md
+python
+database.sql
+migrasi.sql
+docker/db-init
+docker/backup.sh
+docker/nginx-makaronimu.conf
+uploads/*
+!uploads/.htaccess
+!uploads/.gitkeep

@@ -1,0 +1,9 @@
+# bukti transfer pelanggan jangan masuk repositori
+uploads/*
+!uploads/.htaccess
+!uploads/.gitkeep
+.env
+backup/
+assets/img/unit/*
+!assets/img/unit/.htaccess
+!assets/img/unit/.gitkeep
